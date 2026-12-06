@@ -19,6 +19,10 @@ for every U.S. metro area. It updates itself from Zillow Research's public data.
   the metros you watch. When a new month arrives, the Action also posts the alerts as an
   issue in this repo, and GitHub notifies you about it, by email if your GitHub notification
   settings allow.
+- **Target towns:** a **Target towns** page compares typical home values and rents for the
+  towns and Boston neighborhoods listed under `local_areas` in [`config.json`](config.json),
+  with one-year and five-year change, a trend chart, and a CSV download. They're included in
+  the monthly alerts too.
 - **Property cards:** list specific homes in [`site/properties.json`](site/properties.json).
   Each one gets a card with a **See Zestimate on Zillow** button, on the home page and on its
   metro's page.
@@ -48,6 +52,10 @@ Edit [`config.json`](config.json) and push. The site republishes on every push.
 | `featured_count` | How many of the largest metros to feature when `featured_metros` is empty. |
 | `photos.enabled` | Set to `false` to turn photos off. |
 | `alerts.metros` | Metro names to watch for alerts, written like `featured_metros`. Leave empty to watch the featured metros. The U.S. is always included. |
+| `local_areas.towns` | Towns and cities for the **Target towns** page and alerts, as Zillow names them, e.g. `"Wellesley"`. Include `"Boston"` for a citywide row. |
+| `local_areas.neighborhoods` | Neighborhoods of `local_areas.neighborhood_city` (default `"Boston"`), as Zillow names them, e.g. `"North Dorchester"`, `"Jamaica Plain"`. The run log warns about any name it can't find. |
+| `local_areas.state` | State the towns are in (default `"MA"`). |
+| `local_areas.benchmarks` | Metro areas shown as reference rows under the town table. The U.S. is always included. Default `["Boston, MA"]`. |
 | `alerts.notify` | `true` posts each new month's alerts as an issue in this repo, so GitHub notifies you. `false` keeps the alerts on the site only. |
 | `alerts.site_url` | Optional. The site link used in alert issues. Only needed with a custom domain. |
 | `contact_url` | Optional. Wikipedia requires a contact link on automated requests; on GitHub the repo URL is used automatically. Only needed for local runs outside a GitHub clone. |
@@ -115,6 +123,11 @@ rent, list price, sale price, homes for sale and days to pending. It flags:
 - **Top mover:** the biggest yearly gain and drop in home values and rents among the
   100 largest metros. A mover is shown only if the change is at least 1%.
 
+- **Target towns:** each town and neighborhood in `local_areas` gets the same checks for home
+  values and rents (rents only where Zillow publishes them), plus the strongest and weakest
+  1-year and 5-year home value change among them. These appear first in the alert issue, with
+  a table of every target area's 1-year and 5-year change.
+
 Each area shows its 3 strongest alerts at most, and one per figure. To test the
 notification, open the **Actions** tab, choose **Update data and publish site**, click
 **Run workflow**, and tick **Also post this month's market alerts as an issue now**.
@@ -132,7 +145,8 @@ Then open http://localhost:8000.
 
 - **Housing figures:** [Zillow Research](https://www.zillow.com/research/data/), metro-level
   files: ZHVI (typical home value), ZORI (typical rent), median list and sale price, for-sale
-  inventory, and median days to pending. Zillow offers these downloads for use in your own
+  inventory, and median days to pending. Target towns use Zillow's city-level ZHVI and ZORI
+  files and its neighborhood-level ZHVI file. Zillow doesn't publish neighborhood rents. Zillow offers these downloads for use in your own
   analyses. Keep the attribution on the site. If you plan commercial use, read Zillow's Terms
   of Use first.
 - **Photos:** hosted by Wikimedia Commons under each file's own license (mostly Creative
@@ -155,7 +169,10 @@ site/data/metros.json                latest figures and photo credits for every 
 site/data/series/<id>.json           monthly history for one metro
 site/data/latest.csv                 spreadsheet-friendly latest figures
 site/data/photos.json                photo lookup cache
-site/data/alerts.json                this month's market alerts
+site/data/alerts.json                this month's market alerts (metro and target towns)
+site/data/local.json                 latest figures and 1- and 5-year change for target towns
+site/data/local/<id>.json            monthly history for one target town or neighborhood
+site/data/towns.csv                  spreadsheet-friendly target town figures
 site/properties.json                 homes shown as property cards (you edit this)
 site/photos/                         your own photos for property cards
 ```

@@ -8,5 +8,37 @@
   "alerts": {
     "metros": [],
     "notify": true
+  },
+  "local_areas": {
+    "state": "MA",
+    "towns": [
+      "Wellesley",
+      "Needham",
+      "Arlington",
+      "Cambridge",
+      "Newton",
+      "Lexington",
+      "Weston",
+      "Winchester",
+      "Brookline",
+      "Boston"
+    ],
+    "neighborhood_city": "Boston",
+    "neighborhoods": [
+      "North Dorchester",
+      "South Dorchester",
+      "Roxbury",
+      "Mattapan",
+      "Hyde Park",
+      "Roslindale",
+      "West Roxbury",
+      "Jamaica Plain",
+      "East Boston",
+      "South Boston",
+      "Charlestown",
+      "Brighton",
+      "Allston"
+    ],
+    "benchmarks": ["Boston, MA"]
   }
 }

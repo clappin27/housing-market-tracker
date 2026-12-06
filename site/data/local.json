@@ -1,0 +1,386 @@
+{
+  "month": "2026-10",
+  "rent_month": "2026-10",
+  "state": "MA",
+  "neighborhood_city": "Boston",
+  "areas": [
+    {
+      "id": "41610",
+      "name": "Wellesley",
+      "label": "Wellesley",
+      "group": "town",
+      "county": "Norfolk County",
+      "zhvi": {
+        "value": 2017986,
+        "ch1": 4.8,
+        "ch5": 37.9
+      },
+      "zori": {
+        "value": 3919,
+        "ch1": 14.8,
+        "ch5": null
+      },
+      "yield": 2.3
+    },
+    {
+      "id": "33039",
+      "name": "Needham",
+      "label": "Needham",
+      "group": "town",
+      "county": "Norfolk County",
+      "zhvi": {
+        "value": 1555296,
+        "ch1": 5.8,
+        "ch5": 36.4
+      },
+      "zori": {
+        "value": 3701,
+        "ch1": 7.3,
+        "ch5": null
+      },
+      "yield": 2.9
+    },
+    {
+      "id": "43936",
+      "name": "Arlington",
+      "label": "Arlington",
+      "group": "town",
+      "county": "Middlesex County",
+      "zhvi": {
+        "value": 1054749,
+        "ch1": 2.5,
+        "ch5": 24.8
+      },
+      "zori": {
+        "value": 2888,
+        "ch1": 4.6,
+        "ch5": 27.5
+      },
+      "yield": 3.3
+    },
+    {
+      "id": "3934",
+      "name": "Cambridge",
+      "label": "Cambridge",
+      "group": "town",
+      "county": "Middlesex County",
+      "zhvi": {
+        "value": 1038098,
+        "ch1": -1.0,
+        "ch5": 5.5
+      },
+      "zori": {
+        "value": 3344,
+        "ch1": 2.7,
+        "ch5": 21.2
+      },
+      "yield": 3.9
+    },
+    {
+      "id": "40013",
+      "name": "Newton",
+      "label": "Newton",
+      "group": "town",
+      "county": "Middlesex County",
+      "zhvi": {
+        "value": 1487391,
+        "ch1": 1.1,
+        "ch5": 27.8
+      },
+      "zori": {
+        "value": 3349,
+        "ch1": 0.7,
+        "ch5": 26.8
+      },
+      "yield": 2.7
+    },
+    {
+      "id": "19005",
+      "name": "Lexington",
+      "label": "Lexington",
+      "group": "town",
+      "county": "Middlesex County",
+      "zhvi": {
+        "value": 1554838,
+        "ch1": 2.2,
+        "ch5": 31.1
+      },
+      "zori": {
+        "value": 3288,
+        "ch1": null,
+        "ch5": null
+      },
+      "yield": 2.5
+    },
+    {
+      "id": "43334",
+      "name": "Weston",
+      "label": "Weston",
+      "group": "town",
+      "county": "Middlesex County",
+      "zhvi": {
+        "value": 2220192,
+        "ch1": 3.7,
+        "ch5": 40.1
+      }
+    },
+    {
+      "id": "41741",
+      "name": "Winchester",
+      "label": "Winchester",
+      "group": "town",
+      "county": "Middlesex County",
+      "zhvi": {
+        "value": 1534855,
+        "ch1": 2.5,
+        "ch5": 27.7
+      },
+      "zori": {
+        "value": 3015,
+        "ch1": 2.6,
+        "ch5": null
+      },
+      "yield": 2.4
+    },
+    {
+      "id": "17188",
+      "name": "Brookline",
+      "label": "Brookline",
+      "group": "town",
+      "county": "Norfolk County",
+      "zhvi": {
+        "value": 1260771,
+        "ch1": -4.8,
+        "ch5": -0.9
+      },
+      "zori": {
+        "value": 3626,
+        "ch1": 3.4,
+        "ch5": 26.2
+      },
+      "yield": 3.5
+    },
+    {
+      "id": "44269",
+      "name": "Boston",
+      "label": "Boston (citywide)",
+      "group": "town",
+      "county": "Suffolk County",
+      "zhvi": {
+        "value": 772405,
+        "ch1": -2.1,
+        "ch5": 3.9
+      },
+      "zori": {
+        "value": 3335,
+        "ch1": 2.1,
+        "ch5": 23.9
+      },
+      "yield": 5.2
+    },
+    {
+      "id": "274702",
+      "name": "North Dorchester",
+      "label": "North Dorchester, Boston",
+      "group": "neighborhood",
+      "county": "Suffolk County",
+      "zhvi": {
+        "value": 652122,
+        "ch1": -0.9,
+        "ch5": 0.6
+      }
+    },
+    {
+      "id": "275424",
+      "name": "South Dorchester",
+      "label": "South Dorchester, Boston",
+      "group": "neighborhood",
+      "county": "Suffolk County",
+      "zhvi": {
+        "value": 654599,
+        "ch1": -0.8,
+        "ch5": 7.1
+      }
+    },
+    {
+      "id": "54232",
+      "name": "Roxbury",
+      "label": "Roxbury, Boston",
+      "group": "neighborhood",
+      "county": "Suffolk County",
+      "zhvi": {
+        "value": 618327,
+        "ch1": -1.4,
+        "ch5": 5.7
+      }
+    },
+    {
+      "id": "154970",
+      "name": "Mattapan",
+      "label": "Mattapan, Boston",
+      "group": "neighborhood",
+      "county": "Suffolk County",
+      "zhvi": {
+        "value": 581972,
+        "ch1": -1.2,
+        "ch5": 13.9
+      }
+    },
+    {
+      "id": "154775",
+      "name": "Hyde Park",
+      "label": "Hyde Park, Boston",
+      "group": "neighborhood",
+      "county": "Suffolk County",
+      "zhvi": {
+        "value": 635446,
+        "ch1": 0.4,
+        "ch5": 15.7
+      }
+    },
+    {
+      "id": "155506",
+      "name": "Roslindale",
+      "label": "Roslindale, Boston",
+      "group": "neighborhood",
+      "county": "Suffolk County",
+      "zhvi": {
+        "value": 708261,
+        "ch1": -1.5,
+        "ch5": 9.6
+      }
+    },
+    {
+      "id": "155995",
+      "name": "West Roxbury",
+      "label": "West Roxbury, Boston",
+      "group": "neighborhood",
+      "county": "Suffolk County",
+      "zhvi": {
+        "value": 776417,
+        "ch1": 0.3,
+        "ch5": 16.3
+      }
+    },
+    {
+      "id": "154795",
+      "name": "Jamaica Plain",
+      "label": "Jamaica Plain, Boston",
+      "group": "neighborhood",
+      "county": "Suffolk County",
+      "zhvi": {
+        "value": 775493,
+        "ch1": -0.5,
+        "ch5": 5.5
+      }
+    },
+    {
+      "id": "154399",
+      "name": "East Boston",
+      "label": "East Boston, Boston",
+      "group": "neighborhood",
+      "county": "Suffolk County",
+      "zhvi": {
+        "value": 642935,
+        "ch1": -1.4,
+        "ch5": 5.6
+      }
+    },
+    {
+      "id": "155633",
+      "name": "South Boston",
+      "label": "South Boston, Boston",
+      "group": "neighborhood",
+      "county": "Suffolk County",
+      "zhvi": {
+        "value": 885634,
+        "ch1": -0.6,
+        "ch5": 3.4
+      }
+    },
+    {
+      "id": "154235",
+      "name": "Charlestown",
+      "label": "Charlestown, Boston",
+      "group": "neighborhood",
+      "county": "Suffolk County",
+      "zhvi": {
+        "value": 1007073,
+        "ch1": 1.7,
+        "ch5": 12.2
+      }
+    },
+    {
+      "id": "37575",
+      "name": "Brighton",
+      "label": "Brighton, Boston",
+      "group": "neighborhood",
+      "county": "Suffolk County",
+      "zhvi": {
+        "value": 683646,
+        "ch1": -0.0,
+        "ch5": -1.5
+      }
+    },
+    {
+      "id": "272755",
+      "name": "Allston",
+      "label": "Allston, Boston",
+      "group": "neighborhood",
+      "county": "Suffolk County",
+      "zhvi": {
+        "value": 801723,
+        "ch1": -0.4,
+        "ch5": 4.2
+      }
+    }
+  ],
+  "benchmarks": [
+    {
+      "id": "102001",
+      "name": "United States",
+      "zhvi": {
+        "value": 364288,
+        "ch1": 1.1,
+        "ch5": 18.9
+      },
+      "zori": {
+        "value": 1913,
+        "ch1": 2.9,
+        "ch5": 20.4
+      }
+    },
+    {
+      "id": "394404",
+      "name": "Boston, MA",
+      "zhvi": {
+        "value": 724414,
+        "ch1": 1.8,
+        "ch5": 24.0
+      },
+      "zori": {
+        "value": 2945,
+        "ch1": 2.3,
+        "ch5": 24.0
+      }
+    }
+  ],
+  "missing": [],
+  "sources": [
+    {
+      "level": "town",
+      "key": "zhvi",
+      "url": "https://files.zillowstatic.com/research/public_csvs/zhvi/City_zhvi_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv"
+    },
+    {
+      "level": "town",
+      "key": "zori",
+      "url": "https://files.zillowstatic.com/research/public_csvs/zori/City_zori_uc_sfrcondomfr_sm_month.csv"
+    },
+    {
+      "level": "neighborhood",
+      "key": "zhvi",
+      "url": "https://files.zillowstatic.com/research/public_csvs/zhvi/Neighborhood_zhvi_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv"
+    }
+  ]
+}

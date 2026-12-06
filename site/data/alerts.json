@@ -91,5 +91,206 @@
       "name": "Washington, DC",
       "metric": "inventory"
     }
+  ],
+  "local_watching": 23,
+  "local_alerts": [
+    {
+      "kind": "streak",
+      "dir": "down",
+      "text": "Typical home value has fallen 6 months in a row (−1.4% since Apr 2026), now $1.04M",
+      "id": "3934",
+      "name": "Cambridge",
+      "metric": "zhvi",
+      "area": "local"
+    },
+    {
+      "kind": "streak",
+      "dir": "down",
+      "text": "Typical home value has fallen 7 months in a row (−2.8% since Mar 2026), now $772K",
+      "id": "44269",
+      "name": "Boston (citywide)",
+      "metric": "zhvi",
+      "area": "local"
+    },
+    {
+      "kind": "streak",
+      "dir": "down",
+      "text": "Typical home value has fallen 6 months in a row (−3.2% since Apr 2026), now $652K",
+      "id": "274702",
+      "name": "North Dorchester, Boston",
+      "metric": "zhvi",
+      "area": "local"
+    },
+    {
+      "kind": "streak",
+      "dir": "down",
+      "text": "Typical home value has fallen 7 months in a row (−2.1% since Mar 2026), now $655K",
+      "id": "275424",
+      "name": "South Dorchester, Boston",
+      "metric": "zhvi",
+      "area": "local"
+    },
+    {
+      "kind": "streak",
+      "dir": "down",
+      "text": "Typical home value has fallen 7 months in a row (−2.4% since Mar 2026), now $618K",
+      "id": "54232",
+      "name": "Roxbury, Boston",
+      "metric": "zhvi",
+      "area": "local"
+    },
+    {
+      "kind": "streak",
+      "dir": "down",
+      "text": "Typical home value has fallen 7 months in a row (−1.1% since Mar 2026), now $635K",
+      "id": "154775",
+      "name": "Hyde Park, Boston",
+      "metric": "zhvi",
+      "area": "local"
+    },
+    {
+      "kind": "streak",
+      "dir": "down",
+      "text": "Typical home value has fallen 8 months in a row (−2.3% since Feb 2026), now $708K",
+      "id": "155506",
+      "name": "Roslindale, Boston",
+      "metric": "zhvi",
+      "area": "local"
+    },
+    {
+      "kind": "streak",
+      "dir": "down",
+      "text": "Typical home value has fallen 7 months in a row (−0.7% since Mar 2026), now $776K",
+      "id": "155995",
+      "name": "West Roxbury, Boston",
+      "metric": "zhvi",
+      "area": "local"
+    },
+    {
+      "kind": "turn",
+      "dir": "down",
+      "text": "Typical home value is now down from a year ago (−0.5%) for the first time since Aug 2023",
+      "id": "154795",
+      "name": "Jamaica Plain, Boston",
+      "metric": "zhvi",
+      "area": "local"
+    },
+    {
+      "kind": "streak",
+      "dir": "down",
+      "text": "Typical home value has fallen 7 months in a row (−2.9% since Mar 2026), now $643K",
+      "id": "154399",
+      "name": "East Boston, Boston",
+      "metric": "zhvi",
+      "area": "local"
+    },
+    {
+      "kind": "streak",
+      "dir": "down",
+      "text": "Typical home value has fallen 6 months in a row (−1.6% since Apr 2026), now $886K",
+      "id": "155633",
+      "name": "South Boston, Boston",
+      "metric": "zhvi",
+      "area": "local"
+    },
+    {
+      "kind": "big",
+      "dir": "up",
+      "text": "Typical rent up 14.8% from a year ago, to $3,919/mo",
+      "id": "41610",
+      "name": "Wellesley",
+      "metric": "zori",
+      "area": "local"
+    },
+    {
+      "kind": "streak",
+      "dir": "down",
+      "text": "Typical home value has fallen 5 months in a row (−8.2% since May 2026), now $802K",
+      "id": "272755",
+      "name": "Allston, Boston",
+      "metric": "zhvi",
+      "area": "local"
+    },
+    {
+      "kind": "streak",
+      "dir": "down",
+      "text": "Typical home value has fallen 3 months in a row (−0.3% since Jul 2026), now $1.01M",
+      "id": "154235",
+      "name": "Charlestown, Boston",
+      "metric": "zhvi",
+      "area": "local"
+    },
+    {
+      "id": "33039",
+      "name": "Needham",
+      "metric": "zhvi",
+      "kind": "mover",
+      "area": "local",
+      "dir": "up",
+      "text": "Strongest 1-year home value change among your 23 target areas: +5.8%, to $1.56M"
+    },
+    {
+      "id": "17188",
+      "name": "Brookline",
+      "metric": "zhvi",
+      "kind": "mover",
+      "area": "local",
+      "dir": "down",
+      "text": "Weakest 1-year home value change among your 23 target areas: −4.8%, to $1.26M"
+    },
+    {
+      "id": "43334",
+      "name": "Weston",
+      "metric": "zhvi",
+      "kind": "mover",
+      "area": "local",
+      "dir": "up",
+      "text": "Strongest 5-year home value change among your 23 target areas: +40.1%, to $2.22M"
+    },
+    {
+      "id": "37575",
+      "name": "Brighton, Boston",
+      "metric": "zhvi",
+      "kind": "mover",
+      "area": "local",
+      "dir": "down",
+      "text": "Weakest 5-year home value change among your 23 target areas: −1.5%, to $684K"
+    },
+    {
+      "kind": "record",
+      "dir": "up",
+      "text": "Typical home value: $1.05M, a record high (data since 2000)",
+      "id": "43936",
+      "name": "Arlington",
+      "metric": "zhvi",
+      "area": "local"
+    },
+    {
+      "kind": "record",
+      "dir": "up",
+      "text": "Typical home value: $1.55M, a record high (data since 2000)",
+      "id": "19005",
+      "name": "Lexington",
+      "metric": "zhvi",
+      "area": "local"
+    },
+    {
+      "kind": "big",
+      "dir": "up",
+      "text": "Typical rent up 7.3% from a year ago, to $3,701/mo",
+      "id": "33039",
+      "name": "Needham",
+      "metric": "zori",
+      "area": "local"
+    },
+    {
+      "kind": "big",
+      "dir": "up",
+      "text": "Typical home value up 5.8% from a year ago, to $1.56M",
+      "id": "33039",
+      "name": "Needham",
+      "metric": "zhvi",
+      "area": "local"
+    }
   ]
 }

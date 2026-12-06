@@ -281,3 +281,23 @@ main:focus { outline: none; }
 .notes dd { margin: 0; }
 
 @media (prefers-reduced-motion: reduce) { .card { transition: none; } .card:hover { transform: none; } }
+
+/* Target towns page */
+.site-nav { margin-left: auto; font-size: 14px; }
+.site-nav a { color: var(--ink-2); text-decoration: none; font-weight: 500; white-space: nowrap; }
+.site-nav a:hover { color: var(--link); text-decoration: underline; }
+.header-inner .site-nav + .combo { margin-left: 0; }
+@media (max-width: 720px) { .site-nav { margin-left: 0; } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.towns-table tbody tr { cursor: default; }
+.towns-table .pick-col { width: 44px; white-space: nowrap; }
+.towns-table .pick-col input { margin: 0 6px 0 0; vertical-align: middle; cursor: pointer; }
+.towns-table .pick-col .key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: middle; }
+.towns-table .area-name { font-weight: 500; white-space: nowrap; }
+.towns-table .chg { min-width: 84px; }
+.chg-bar { display: block; height: 4px; margin-top: 4px; background: var(--placeholder); border-radius: 2px; overflow: hidden; }
+.chg-bar i { display: block; height: 100%; border-radius: 2px; background: var(--s1); }
+.chg-bar.neg i { background: var(--s2); }
+.towns-table .ref-rows tr.ref td { color: var(--ink-2); font-style: normal; }
+.towns-table .ref-rows tr:first-child td { border-top: 2px solid var(--border); }
+.towns-table th:nth-child(-n+3), .towns-table td:nth-child(-n+3) { text-align: left; }
