@@ -18,6 +18,7 @@
     "395057"
   ],
   "photos_enabled": true,
+  "has_local": true,
   "datasets": [
     {
       "key": "zhvi",
@@ -68,5 +69,5 @@
       "source_url": "https://files.zillowstatic.com/research/public_csvs/med_doz_pending/Metro_med_doz_pending_uc_sfrcondo_sm_month.csv"
     }
   ],
-  "updated_at": "2026-11-23T14:47:27+00:00"
+  "updated_at": "2026-12-06T16:14:10+00:00"
 }

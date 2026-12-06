@@ -1,0 +1,26 @@
+Area,Type,County,Typical home value,"Home value change, 1 yr (%)","Home value change, 5 yr (%)",Typical rent (monthly),"Rent change, 1 yr (%)","Rent change, 5 yr (%)",Gross rent yield (%),Data month
+Wellesley,Town or city,Norfolk County,2017986,4.8,37.9,3919,14.8,,2.3,2026-10
+Needham,Town or city,Norfolk County,1555296,5.8,36.4,3701,7.3,,2.9,2026-10
+Arlington,Town or city,Middlesex County,1054749,2.5,24.8,2888,4.6,27.5,3.3,2026-10
+Cambridge,Town or city,Middlesex County,1038098,-1.0,5.5,3344,2.7,21.2,3.9,2026-10
+Newton,Town or city,Middlesex County,1487391,1.1,27.8,3349,0.7,26.8,2.7,2026-10
+Lexington,Town or city,Middlesex County,1554838,2.2,31.1,3288,,,2.5,2026-10
+Weston,Town or city,Middlesex County,2220192,3.7,40.1,,,,,2026-10
+Winchester,Town or city,Middlesex County,1534855,2.5,27.7,3015,2.6,,2.4,2026-10
+Brookline,Town or city,Norfolk County,1260771,-4.8,-0.9,3626,3.4,26.2,3.5,2026-10
+Boston (citywide),Town or city,Suffolk County,772405,-2.1,3.9,3335,2.1,23.9,5.2,2026-10
+"North Dorchester, Boston",Boston neighborhood,Suffolk County,652122,-0.9,0.6,,,,,2026-10
+"South Dorchester, Boston",Boston neighborhood,Suffolk County,654599,-0.8,7.1,,,,,2026-10
+"Roxbury, Boston",Boston neighborhood,Suffolk County,618327,-1.4,5.7,,,,,2026-10
+"Mattapan, Boston",Boston neighborhood,Suffolk County,581972,-1.2,13.9,,,,,2026-10
+"Hyde Park, Boston",Boston neighborhood,Suffolk County,635446,0.4,15.7,,,,,2026-10
+"Roslindale, Boston",Boston neighborhood,Suffolk County,708261,-1.5,9.6,,,,,2026-10
+"West Roxbury, Boston",Boston neighborhood,Suffolk County,776417,0.3,16.3,,,,,2026-10
+"Jamaica Plain, Boston",Boston neighborhood,Suffolk County,775493,-0.5,5.5,,,,,2026-10
+"East Boston, Boston",Boston neighborhood,Suffolk County,642935,-1.4,5.6,,,,,2026-10
+"South Boston, Boston",Boston neighborhood,Suffolk County,885634,-0.6,3.4,,,,,2026-10
+"Charlestown, Boston",Boston neighborhood,Suffolk County,1007073,1.7,12.2,,,,,2026-10
+"Brighton, Boston",Boston neighborhood,Suffolk County,683646,-0.0,-1.5,,,,,2026-10
+"Allston, Boston",Boston neighborhood,Suffolk County,801723,-0.4,4.2,,,,,2026-10
+United States,Metro or U.S. (reference),,364288,1.1,18.9,1913,2.9,20.4,,2026-10
+"Boston, MA",Metro or U.S. (reference),,724414,1.8,24.0,2945,2.3,24.0,,2026-10

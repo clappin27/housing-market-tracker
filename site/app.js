@@ -19,6 +19,9 @@ const S = {
   compareFor: null,
   token: 0,
   table: { sort: "rank", dir: 1, q: "", st: "", limit: 50 },
+  local: null, // site/data/local.json: target towns and Boston neighborhoods
+  localSeries: new Map(),
+  towns: { sort: "zhvi_ch5", dir: -1, group: "", picked: null, metric: "zhvi" },
 };
 
 // ------------------------------------------------------------------ formatting
@@ -100,6 +103,17 @@ function loadSeries(id) {
     S.series.set(id, p);
   }
   return S.series.get(id);
+}
+
+function loadLocalSeries(id) {
+  if (!S.localSeries.has(id)) {
+    const p = getJSON(`data/local/${id}.json`).catch((e) => {
+      S.localSeries.delete(id);
+      throw e;
+    });
+    S.localSeries.set(id, p);
+  }
+  return S.localSeries.get(id);
 }
 
 // ------------------------------------------------------------------ search combobox
@@ -325,10 +339,11 @@ const ALERTS_SHOWN = 6;
 
 function alertRow(a) {
   const isUS = a.id === US_ID;
+  const href = a.area === "local" ? `#/towns/${a.id}` : `#/metro/${a.id}`;
   return h("li", { class: "alert" },
     h("span", { class: "alert-dir", text: a.dir === "up" ? "▲" : "▼", "aria-label": a.dir === "up" ? "Up" : "Down" }),
     h("div", { class: "alert-body" },
-      h("a", { class: "alert-area", href: `#/metro/${a.id}`, text: isUS ? "United States" : a.name }),
+      h("a", { class: "alert-area", href, text: isUS ? "United States" : a.name }),
       h("p", { class: "alert-text", text: a.text })),
     h("span", { class: "alert-tag", text: ALERT_TAGS[a.kind] || "" }));
 }
@@ -345,6 +360,10 @@ function alertsSection() {
     return h("section", { "aria-labelledby": "alerts-h" }, head,
       h("p", { class: "alerts-empty", text: `Nothing unusual in the ${month} data for the watched areas.` }));
   }
+  return h("section", { "aria-labelledby": "alerts-h" }, head, alertList(A.alerts));
+}
+
+function alertList(alerts, shown = ALERTS_SHOWN) {
   const list = h("ul", { class: "alert-list" });
   let open = false;
   const toggle = h("button", {
@@ -352,12 +371,31 @@ function alertsSection() {
     onclick: () => { open = !open; toggle.setAttribute("aria-expanded", String(open)); paint(); },
   });
   const paint = () => {
-    list.replaceChildren(...(open ? A.alerts : A.alerts.slice(0, ALERTS_SHOWN)).map(alertRow));
-    toggle.textContent = open ? "Show fewer" : `Show all ${A.alerts.length} alerts`;
+    list.replaceChildren(...(open ? alerts : alerts.slice(0, shown)).map(alertRow));
+    toggle.textContent = open ? "Show fewer" : `Show all ${alerts.length} alerts`;
   };
   paint();
-  return h("section", { "aria-labelledby": "alerts-h" }, head, list,
-    A.alerts.length > ALERTS_SHOWN ? h("div", { class: "more" }, toggle) : null);
+  return [list, alerts.length > shown ? h("div", { class: "more" }, toggle) : null];
+}
+
+// Home-page teaser for the target towns page.
+function localTeaser() {
+  const L = S.local;
+  if (!L || !L.areas?.length) return null;
+  const A = S.alerts?.local_alerts;
+  const month = monthLabel(mIdx(L.month));
+  const ranked = L.areas.filter((a) => a.zhvi?.ch5 != null).sort((a, b) => b.zhvi.ch5 - a.zhvi.ch5);
+  const top = ranked[0];
+  const bottom = ranked[ranked.length - 1];
+  return h("section", { "aria-labelledby": "towns-teaser-h" },
+    h("div", { class: "section-head" },
+      h("h2", { id: "towns-teaser-h", text: "Your target towns" }),
+      h("p", {}, h("a", { href: "#/towns", text: `Compare all ${L.areas.length} towns and neighborhoods →` }))),
+    top && bottom && top !== bottom
+      ? h("p", { class: "lede", style: { marginBottom: "14px" } },
+          `${month}: over five years, typical home values rose most in ${top.label} (${signed(top.zhvi.ch5)}) and least in ${bottom.label} (${signed(bottom.zhvi.ch5)}).`)
+      : null,
+    A?.length ? alertList(A, 4) : h("p", { class: "alerts-empty", text: `Nothing unusual in the ${month} data for your target towns.` }));
 }
 
 function card(m) {
@@ -480,6 +518,7 @@ function renderHome() {
       us ? tiles(us, ["zhvi", "zori", "yield", "inventory", "days_pending"]) : null,
       us ? h("p", { style: { marginTop: "12px" } }, h("a", { href: `#/metro/${US_ID}`, text: "National trends →" })) : null),
     alertsSection(),
+    localTeaser(),
     propertiesSection(S.properties.list, S.properties.title, true),
     h("section", {},
       h("div", { class: "section-head" }, h("h2", { text: "Featured metro areas" })),
@@ -672,9 +711,246 @@ function renderMetro(metro) {
   drawCharts(metro, grid, token);
 }
 
+// ------------------------------------------------------------------ target towns view
+
+const GROUP_LABEL = { town: "Town or city", neighborhood: "Neighborhood" };
+const TOWN_COLS = [
+  { key: "label", label: "Area", get: (a) => a.label || a.name },
+  { key: "group", label: "Type", get: (a) => GROUP_LABEL[a.group] || "Reference" },
+  { key: "zhvi", label: "Home value", get: (a) => a.zhvi?.value, cell: (v) => usd.format(v) },
+  { key: "zhvi_ch1", label: "1-yr", get: (a) => a.zhvi?.ch1, cell: signed, bar: true },
+  { key: "zhvi_ch5", label: "5-yr", get: (a) => a.zhvi?.ch5, cell: signed, bar: true },
+  { key: "zori", label: "Rent /mo", get: (a) => a.zori?.value, cell: (v) => usd.format(v) },
+  { key: "zori_ch1", label: "Rent 1-yr", get: (a) => a.zori?.ch1, cell: signed },
+  { key: "zori_ch5", label: "Rent 5-yr", get: (a) => a.zori?.ch5, cell: signed },
+  { key: "yield", label: "Gross yield", get: (a) => a.yield, cell: (v) => `${v.toFixed(1)}%` },
+];
+const TOWN_PICK_MAX = 4;
+
+// A small bar under a percent change, scaled to the largest change in its column.
+function changeCell(v, max, text) {
+  const w = max ? Math.min(100, (Math.abs(v) / max) * 100) : 0;
+  return h("td", { class: "chg" },
+    h("span", { text }),
+    h("span", { class: `chg-bar ${v < 0 ? "neg" : "pos"}`, "aria-hidden": "true" }, h("i", { style: { width: `${w}%` } })));
+}
+
+function townsTable(onPickChange) {
+  const L = S.local;
+  const T = S.towns;
+  const headRow = h("tr");
+  const body = h("tbody");
+  const refBody = h("tbody", { class: "ref-rows" });
+  const maxOf = (key) => Math.max(0, ...L.areas.map((a) => Math.abs(TOWN_COLS.find((c) => c.key === key).get(a) ?? 0)));
+
+  const paintHead = () => {
+    headRow.replaceChildren(h("th", { scope: "col", class: "pick-col" }, h("span", { class: "sr-only", text: "On chart" })),
+      ...TOWN_COLS.map((c) => {
+        const activeSort = T.sort === c.key;
+        return h("th", { scope: "col", "aria-sort": activeSort ? (T.dir > 0 ? "ascending" : "descending") : "none" },
+          h("button", {
+            class: "sort-btn", type: "button",
+            onclick: () => {
+              if (T.sort === c.key) T.dir = -T.dir;
+              else { T.sort = c.key; T.dir = c.key === "label" || c.key === "group" ? 1 : -1; }
+              paintHead();
+              paintBody();
+            },
+          }, c.label, activeSort ? (T.dir > 0 ? " ↑" : " ↓") : ""));
+      }));
+  };
+
+  const row = (a, ref) => {
+    const picked = T.picked.includes(a.id);
+    const box = ref ? null : h("input", {
+      type: "checkbox", checked: picked, "aria-label": `Show ${a.label} on the chart`,
+      disabled: !picked && T.picked.length >= TOWN_PICK_MAX,
+      onchange: () => {
+        T.picked = picked ? T.picked.filter((x) => x !== a.id) : [...T.picked, a.id];
+        paintBody();
+        onPickChange();
+      },
+    });
+    const slot = T.picked.indexOf(a.id) + 1;
+    return h("tr", { class: ref ? "ref" : null },
+      h("td", { class: "pick-col" }, box, slot ? h("i", { class: "key", style: { background: `var(--s${slot})` } }) : null),
+      TOWN_COLS.map((c) => {
+        const v = c.get(a);
+        if (c.key === "label") return h("td", { class: "area-name", text: v });
+        if (c.key === "group") return h("td", { class: "dim", text: v });
+        if (v == null) return h("td", { class: "dim", text: "—" });
+        if (c.bar && !ref) return changeCell(v, maxOf(c.key), c.cell(v));
+        return h("td", { text: c.cell(v) });
+      }));
+  };
+
+  const paintBody = () => {
+    const col = TOWN_COLS.find((c) => c.key === T.sort);
+    const rows = L.areas
+      .filter((a) => !T.group || a.group === T.group)
+      .sort((a, b) => {
+        const va = col.get(a);
+        const vb = col.get(b);
+        if (va == null && vb == null) return 0;
+        if (va == null) return 1;
+        if (vb == null) return -1;
+        return (typeof va === "string" ? va.localeCompare(vb) : va - vb) * T.dir;
+      });
+    body.replaceChildren(...rows.map((a) => row(a, false)));
+    refBody.replaceChildren(...(L.benchmarks || []).map((b) => row({ ...b, label: `${b.name} (reference)` }, true)));
+  };
+
+  const groups = [["", "All"], ["town", "Towns"], ["neighborhood", `${L.neighborhood_city} neighborhoods`]];
+  const seg = h("div", { class: "seg", role: "group", "aria-label": "Show" },
+    groups.map(([key, label]) => h("button", {
+      type: "button", "aria-pressed": T.group === key ? "true" : "false",
+      onclick: (e) => {
+        T.group = key;
+        seg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === e.currentTarget)));
+        paintBody();
+      },
+    }, label)));
+
+  paintHead();
+  paintBody();
+  return h("section", { "aria-labelledby": "towns-table-h" },
+    h("div", { class: "section-head" },
+      h("h2", { id: "towns-table-h", text: "One-year and five-year change" }),
+      h("p", { text: `Typical home value and rent, ${monthLabel(mIdx(L.month))}. Tick up to ${TOWN_PICK_MAX} rows to chart them.` })),
+    h("div", { class: "controls" }, seg, h("span", { class: "spacer" }),
+      h("a", { class: "btn", href: "data/towns.csv", download: "target-towns.csv" }, icon("download", 16), "Download CSV")),
+    h("div", { class: "table-wrap" }, h("table", { class: "rank-table towns-table" }, h("thead", {}, headRow), body, refBody)));
+}
+
+async function drawTownChart(host, token) {
+  const L = S.local;
+  const T = S.towns;
+  const key = T.metric;
+  const ds = S.datasets[key];
+  const picked = T.picked.map((id) => L.areas.find((a) => a.id === id)).filter(Boolean);
+  if (!picked.length) {
+    host.replaceChildren(h("p", { class: "chart-note", text: "Tick a row in the table below to chart it." }));
+    return;
+  }
+  let data;
+  try {
+    data = await Promise.all(picked.map((a) => loadLocalSeries(a.id)));
+  } catch (e) {
+    if (token === S.token) host.replaceChildren(h("p", { class: "error", text: `Chart data didn't load (${e.message}).` }));
+    return;
+  }
+  if (token !== S.token) return;
+  const withData = picked.map((a, i) => ({ a, s: data[i]?.[key], slot: i + 1 })).filter((x) => x.s);
+  const missing = picked.filter((a, i) => !data[i]?.[key]).map((a) => a.label);
+  const notes = missing.length ? [`Zillow has no ${ds.label.toLowerCase()} figures for ${missing.join(", ")}.`] : [];
+  if (!withData.length) {
+    host.replaceChildren(...notes.map((n) => h("p", { class: "chart-note", text: n })));
+    return;
+  }
+  const x1 = Math.max(...withData.map((x) => mIdx(x.s.start) + x.s.values.length - 1));
+  const months = RANGES.find((r) => r[0] === S.range)[2];
+  const x0 = months ? x1 - months + 1 : Math.min(...withData.map((x) => mIdx(x.s.start)));
+  const series = withData.map((x) => ({ id: x.a.id, name: x.a.label, slot: x.slot, points: sliceSeries(x.s, x0, x1) }));
+  const chartHost = h("div", { class: "chart" });
+  host.replaceChildren(
+    h("div", { class: "legend" }, series.map((s) => h("span", {}, h("i", { class: "key", style: { background: `var(--s${s.slot})` } }), s.name))),
+    chartHost,
+    ...notes.map((n) => h("p", { class: "chart-note", text: n })));
+  requestAnimationFrame(() =>
+    lineChart(chartHost, {
+      series, x0, x1,
+      label: `${ds.label}, ${monthLabel(x0)} to ${monthLabel(x1)}: ${series.map((s) => s.name).join(", ")}`,
+      formatTick: (v, top) => fmt(ds.unit, v, ds.unit === "usd" || top >= 10000 ? "short" : "full"),
+      formatValue: (v) => fmt(ds.unit, v, "full"),
+    }));
+}
+
+function renderTowns(focusId) {
+  const token = ++S.token;
+  const L = S.local;
+  document.title = `Target towns · ${S.meta.site_title}`;
+  if (!L || !L.areas?.length) {
+    mount(h("a", { class: "back", href: "#/" }, "← Home"),
+      h("h1", { text: "Target towns" }),
+      h("p", { class: "lede", text: "No town data yet. List towns under \"local_areas\" in config.json, then run the \"Update data and publish site\" workflow." }));
+    return;
+  }
+  const T = S.towns;
+  const ids = new Set(L.areas.map((a) => a.id));
+  if (!T.picked) T.picked = L.areas.slice(0, TOWN_PICK_MAX).map((a) => a.id);
+  T.picked = T.picked.filter((id) => ids.has(id));
+  if (focusId && ids.has(focusId) && !T.picked.includes(focusId)) T.picked = [focusId, ...T.picked].slice(0, TOWN_PICK_MAX);
+
+  const chartBox = h("div", {}, h("p", { class: "loading", text: "Loading chart…" }));
+  const redraw = () => drawTownChart(chartBox, S.token);
+  const metricSeg = h("div", { class: "seg", role: "group", "aria-label": "Figure" },
+    [["zhvi", "Home value"], ["zori", "Rent"]].map(([key, label]) => h("button", {
+      type: "button", "aria-pressed": T.metric === key ? "true" : "false",
+      onclick: (e) => {
+        T.metric = key;
+        metricSeg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === e.currentTarget)));
+        redraw();
+      },
+    }, label)));
+  const rangeSeg = h("div", { class: "seg", role: "group", "aria-label": "Time range" },
+    RANGES.map(([key, label]) => h("button", {
+      type: "button", "aria-pressed": S.range === key ? "true" : "false",
+      onclick: (e) => {
+        S.range = key;
+        rangeSeg.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === e.currentTarget)));
+        redraw();
+      },
+    }, label)));
+
+  const towns = L.areas.filter((a) => a.group === "town").length;
+  const hoods = L.areas.length - towns;
+  const A = S.alerts?.local_alerts;
+  const month = monthLabel(mIdx(L.month));
+  const sources = (L.sources || []).map((s) => safeUrl(s.url)).filter(Boolean);
+
+  mount(
+    h("a", { class: "back", href: "#/" }, "← Home"),
+    h("section", {},
+      h("h1", { text: "Target towns" }),
+      h("p", { class: "lede", text: `Zillow's typical home value and rent for ${towns} towns and cities${hoods ? ` and ${hoods} ${L.neighborhood_city} neighborhoods` : ""}, with one-year and five-year change. Data through ${month}.` })),
+    h("section", { "aria-labelledby": "towns-alerts-h" },
+      h("div", { class: "section-head" },
+        h("h2", { id: "towns-alerts-h", text: "Alerts for your towns" }),
+        h("p", { text: `What stood out in the ${month} data. These are also in the monthly alert issue.` })),
+      A?.length ? alertList(A) : h("p", { class: "alerts-empty", text: `Nothing unusual in the ${month} data for your target towns.` })),
+    h("section", { "aria-labelledby": "towns-chart-h" },
+      h("div", { class: "section-head" }, h("h2", { id: "towns-chart-h", text: "Trend" })),
+      h("div", { class: "filter-row", style: { marginTop: "0" } },
+        h("div", {}, h("span", { class: "filter-label", text: "Figure" }), metricSeg),
+        h("div", {}, h("span", { class: "filter-label", text: "Range" }), rangeSeg)),
+      h("article", { class: "chart-card" }, chartBox)),
+    townsTable(redraw),
+    h("dl", { class: "notes" },
+      h("dt", { text: "Typical home value" }),
+      h("dd", { text: `${S.datasets.zhvi?.note || "Zillow Home Value Index (ZHVI)."} Shown for each town and for ${L.neighborhood_city} neighborhoods as Zillow draws them.` }),
+      h("dt", { text: "Typical rent" }),
+      h("dd", { text: `${S.datasets.zori?.note || "Zillow Observed Rent Index (ZORI)."} Zillow publishes rents for towns and cities but not for neighborhoods, and only where it has enough listings, so some towns have a short rent history or none.` }),
+      h("dt", { text: "1-yr and 5-yr change" }),
+      h("dd", { text: "Change in the latest month's value from the same month one and five years earlier. Blank when Zillow's series doesn't reach back that far." }),
+      h("dt", { text: "Gross rent yield" }),
+      h("dd", { text: "Typical yearly rent divided by typical home value. A quick screen only." }),
+      h("dt", { text: "Which places are listed" }),
+      h("dd", {}, "Set under \"local_areas\" in config.json.",
+        sources.length ? [" Zillow files: ", sources.flatMap((u, i) => [i ? ", " : "", h("a", { href: u, target: "_blank", rel: "noopener", text: u.split("/").pop() })]), "."] : null)),
+  );
+  redraw();
+  if (focusId) document.querySelector(".towns-table")?.scrollIntoView({ block: "nearest" });
+}
+
 // ------------------------------------------------------------------ boot
 
 function route() {
+  const town = location.hash.match(/^#\/towns(?:\/(\d+))?/);
+  if (town) {
+    renderTowns(town[1]);
+    window.scrollTo(0, 0);
+    return;
+  }
   const match = location.hash.match(/^#\/metro\/(\d+)/);
   const metro = match && S.byId.get(match[1]);
   if (metro) renderMetro(metro);
@@ -710,12 +986,16 @@ async function init() {
     for (const m of metros) S.byId.set(m.id, m);
     for (const d of meta.datasets) S.datasets[d.key] = d;
     S.alerts = await getJSON("data/alerts.json").catch(() => null); // optional: older data has none
+    S.local = meta.has_local ? await getJSON("data/local.json").catch(() => null) : null;
     S.properties = loadProperties(await getJSON("properties.json").catch(() => null));
   } catch (e) {
     app.replaceChildren(h("p", { class: "error", text: `The housing data didn't load (${e.message}). If you just set up the site, run the "Update data and publish site" workflow once from the Actions tab.` }));
     return;
   }
   document.getElementById("site-title").textContent = S.meta.site_title;
+  if (S.local?.areas?.length) {
+    document.getElementById("search").before(h("nav", { class: "site-nav", "aria-label": "Pages" }, h("a", { href: "#/towns", text: "Target towns" })));
+  }
   combobox(document.getElementById("search"), {
     placeholder: "Search metro areas",
     label: "Search metro areas",

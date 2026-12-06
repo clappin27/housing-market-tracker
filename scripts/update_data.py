@@ -5,8 +5,11 @@
 2. Reshapes them into small JSON files the website reads (site/data/).
 3. Looks up a free-licensed photo of each metro's main city on
    Wikipedia / Wikimedia Commons, with author and license for the credit line.
-4. Writes this month's market alerts (big moves, multi-year highs and lows,
-   turning points) for the areas listed in config.json.
+4. Downloads Zillow's town- and neighborhood-level files and keeps only the
+   target towns and Boston neighborhoods listed under "local_areas" in
+   config.json, with their 1-year and 5-year changes (site/data/local.json).
+5. Writes this month's market alerts (big moves, multi-year highs and lows,
+   turning points) for the areas listed in config.json and the target towns.
 
 Only files whose contents changed are rewritten, so a run with nothing new
 leaves the repository untouched. Uses only the Python standard library.
@@ -27,6 +30,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.parse
 import urllib.request
@@ -37,6 +41,7 @@ DATA_DIR = os.path.join(ROOT, "site", "data")
 SERIES_DIR = os.path.join(DATA_DIR, "series")
 CONFIG_PATH = os.path.join(ROOT, "config.json")
 PHOTOS_PATH = os.path.join(DATA_DIR, "photos.json")
+LOCAL_DIR = os.path.join(DATA_DIR, "local")
 
 ZILLOW_BASE = "https://files.zillowstatic.com/research/public_csvs/"
 ZILLOW_PAGE = "https://www.zillow.com/research/data/"
@@ -92,6 +97,19 @@ DATASETS = [
         "note": "Median days from listing to an accepted offer, smoothed.",
     },
 ]
+
+# Town and neighborhood files for "local_areas" in config.json. These are large
+# (about 100 MB each), so they're streamed and only the configured places are kept.
+# Zillow publishes rents for towns and cities but not for neighborhoods.
+LOCAL_DATASETS = [
+    {"key": "zhvi", "level": "town",
+     "path": "zhvi/City_zhvi_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv"},
+    {"key": "zori", "level": "town",
+     "path": "zori/City_zori_uc_sfrcondomfr_sm_month.csv"},
+    {"key": "zhvi", "level": "neighborhood",
+     "path": "zhvi/Neighborhood_zhvi_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv"},
+]
+LOCAL_KEYS = ("zhvi", "zori")
 
 STATE_NAMES = {
     "AL": "Alabama", "AK": "Alaska", "AZ": "Arizona", "AR": "Arkansas", "CA": "California",
@@ -236,6 +254,206 @@ def latest_and_change(values, last):
     prev = values.get(last - 12)
     change = round((v / prev - 1) * 100, 1) if prev else None
     return [int(round(v)), change]
+
+
+def change_over(values, last, months):
+    v, prev = values.get(last), values.get(last - months)
+    return round((v / prev - 1) * 100, 1) if v is not None and prev else None
+
+
+def figure(values, last):
+    """Latest value with its 1-year and 5-year change, or None if there's no latest value."""
+    v = values.get(last)
+    if v is None:
+        return None
+    return {"value": int(round(v)), "ch1": change_over(values, last, 12), "ch5": change_over(values, last, 60)}
+
+
+# --------------------------------------------------------------------------- towns
+
+
+def download_to_file(url, tries=4):
+    """Stream a large file to a temporary path (the caller deletes it)."""
+    for attempt in range(tries):
+        fd, path = tempfile.mkstemp(suffix=".csv")
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(req, timeout=300) as resp, os.fdopen(fd, "wb") as out:
+                while True:
+                    block = resp.read(1 << 20)
+                    if not block:
+                        break
+                    out.write(block)
+            return path
+        except Exception as exc:
+            os.remove(path)
+            if attempt == tries - 1:
+                raise
+            wait = 3 * (2 ** attempt)
+            log("  retrying in {}s ({})".format(wait, exc))
+            time.sleep(wait)
+
+
+def local_wanted(config):
+    """The configured places: {"town": {name_lower: name}, "neighborhood": {...}}, state, parent city."""
+    cfg = config.get("local_areas") or {}
+    state = str(cfg.get("state") or "MA").strip().upper()
+    city = str(cfg.get("neighborhood_city") or "Boston").strip()
+    wanted = {
+        "town": {str(n).strip().lower(): str(n).strip() for n in cfg.get("towns") or [] if str(n).strip()},
+        "neighborhood": {str(n).strip().lower(): str(n).strip() for n in cfg.get("neighborhoods") or [] if str(n).strip()},
+    }
+    return wanted, state, city
+
+
+def load_local_dataset(ds, wanted, state, city):
+    """Rows for the configured places only: {"last": month, "rows": {RegionID: {...}}}."""
+    names = wanted[ds["level"]]
+    log("Downloading {} {} for {} place(s) ...".format(ds["level"], ds["key"], len(names)))
+    path = download_to_file(ZILLOW_BASE + ds["path"])
+    try:
+        with open(path, encoding="utf-8-sig", newline="") as fh:
+            reader = csv.reader(fh)
+            header = next(reader)
+            col = {name: i for i, name in enumerate(header)}
+            for needed in ("RegionID", "SizeRank", "RegionName", "State"):
+                if needed not in col:
+                    raise RuntimeError("{}: column {} missing; Zillow may have changed the file".format(ds["path"], needed))
+            if ds["level"] == "neighborhood" and "City" not in col:
+                raise RuntimeError("{}: column City missing; Zillow may have changed the file".format(ds["path"]))
+            date_cols = [(i, month_index(h[:7])) for i, h in enumerate(header) if DATE_COLUMN.match(h)]
+            if not date_cols:
+                raise RuntimeError("{}: no monthly columns found".format(ds["path"]))
+            last = max(m for _, m in date_cols)
+            best = {}
+            for row in reader:
+                if len(row) < len(header) or row[col["State"]].strip().upper() != state:
+                    continue
+                key = row[col["RegionName"]].strip().lower()
+                if key not in names:
+                    continue
+                if ds["level"] == "neighborhood" and row[col["City"]].strip().lower() != city.lower():
+                    continue
+                rank = int(float(row[col["SizeRank"]] or 99999))
+                if key in best and best[key]["rank"] <= rank:
+                    continue  # same name twice in the state: keep the larger place
+                values = {}
+                for i, m in date_cols:
+                    cell = row[i].strip()
+                    if cell:
+                        try:
+                            values[m] = float(cell)
+                        except ValueError:
+                            pass
+                county = row[col["CountyName"]].strip() if "CountyName" in col else ""
+                best[key] = {"id": row[col["RegionID"]], "name": names[key], "county": county,
+                             "rank": rank, "values": values}
+    finally:
+        os.remove(path)
+    log("  found {} of {}, data through {}".format(len(best), len(names), index_month(last)))
+    return {"last": last, "rows": {r["id"]: r for r in best.values()}, "found": set(best)}
+
+
+def build_local(config, metro_loaded):
+    """Download the town files. Returns (doc for local.json, {id: series}, loaded data) or None."""
+    wanted, state, city = local_wanted(config)
+    if not wanted["town"] and not wanted["neighborhood"]:
+        return None
+    loaded = {}  # (level, key) -> dataset
+    for ds in LOCAL_DATASETS:
+        if wanted[ds["level"]]:
+            loaded[(ds["level"], ds["key"])] = load_local_dataset(ds, wanted, state, city)
+
+    areas, series = [], {}
+    order = {"town": [n.lower() for n in wanted["town"].values()],
+             "neighborhood": [n.lower() for n in wanted["neighborhood"].values()]}
+    missing = []
+    for level in ("town", "neighborhood"):
+        rows_by_name = {}
+        for key in LOCAL_KEYS:
+            ds = loaded.get((level, key))
+            if not ds:
+                continue
+            for rid, row in ds["rows"].items():
+                entry = rows_by_name.setdefault(row["name"].lower(), {"id": rid, "name": row["name"],
+                                                                     "county": row["county"], "data": {}})
+                entry["data"][key] = (row["values"], ds["last"])
+        for name_lower in order[level]:
+            entry = rows_by_name.get(name_lower)
+            if not entry or "zhvi" not in entry["data"]:
+                missing.append(wanted[level][name_lower])
+                continue
+            if level == "neighborhood":
+                label = "{}, {}".format(entry["name"], city)
+            elif entry["name"].lower() == city.lower() and wanted["neighborhood"]:
+                label = "{} (citywide)".format(entry["name"])
+            else:
+                label = entry["name"]
+            area = {"id": entry["id"], "name": entry["name"], "label": label, "group": level,
+                    "county": entry["county"]}
+            s = {"id": entry["id"], "name": entry["name"]}
+            for key, (values, last) in entry["data"].items():
+                f = figure(values, last)
+                if f:
+                    area[key] = f
+                built = build_series(values, last)
+                if built:
+                    s[key] = built
+            if area.get("zhvi") and area.get("zori"):
+                area["yield"] = round(area["zori"]["value"] * 12 / area["zhvi"]["value"] * 100, 1)
+            areas.append(area)
+            series[entry["id"]] = s
+    for name in missing:
+        log('Warning: local_areas: "{}" not found in Zillow\'s {} files. Use the name Zillow uses, '
+            'e.g. "North Dorchester".'.format(name, state))
+
+    # Reference rows (the U.S. and metros such as "Boston, MA") from the metro files.
+    bench_names = (config.get("local_areas") or {}).get("benchmarks")
+    if bench_names is None:
+        bench_names = ["Boston, MA"]
+    benchmarks = []
+    wanted_bench = ["united states"] + [str(n).strip().lower() for n in bench_names]
+    for name_lower in wanted_bench:
+        for rid, row in metro_loaded["zhvi"]["rows"].items():
+            if row["name"].lower() != name_lower:
+                continue
+            b = {"id": rid, "name": row["name"]}
+            for key in LOCAL_KEYS:
+                r = metro_loaded[key]["rows"].get(rid)
+                f = figure(r["values"], metro_loaded[key]["last"]) if r else None
+                if f:
+                    b[key] = f
+            benchmarks.append(b)
+            break
+
+    months = {key: index_month(ds["last"]) for (level, key), ds in loaded.items() if level == "town"}
+    doc = {
+        "month": index_month(max(ds["last"] for ds in loaded.values())),
+        "rent_month": months.get("zori"),
+        "state": state,
+        "neighborhood_city": city,
+        "areas": areas,
+        "benchmarks": benchmarks,
+        "missing": missing,
+        "sources": [{"level": ds["level"], "key": ds["key"], "url": ZILLOW_BASE + ds["path"]}
+                    for ds in LOCAL_DATASETS if (ds["level"], ds["key"]) in loaded],
+    }
+    return doc, series, loaded
+
+
+def towns_csv(doc):
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(["Area", "Type", "County", "Typical home value", "Home value change, 1 yr (%)",
+                "Home value change, 5 yr (%)", "Typical rent (monthly)", "Rent change, 1 yr (%)",
+                "Rent change, 5 yr (%)", "Gross rent yield (%)", "Data month"])
+    group = {"town": "Town or city", "neighborhood": "{} neighborhood".format(doc["neighborhood_city"])}
+    for a in doc["areas"] + [dict(b, group="benchmark") for b in doc["benchmarks"]]:
+        z, r = a.get("zhvi") or {}, a.get("zori") or {}
+        w.writerow([a.get("label", a["name"]), group.get(a["group"], "Metro or U.S. (reference)"), a.get("county", ""),
+                    z.get("value"), z.get("ch1"), z.get("ch5"), r.get("value"), r.get("ch1"), r.get("ch5"),
+                    a.get("yield"), doc["month"]])
+    return buf.getvalue()
 
 
 # --------------------------------------------------------------------------- photos
@@ -652,22 +870,95 @@ def build_alerts(loaded, watch, metro_list, units):
     return alerts
 
 
-def alerts_markdown(alerts, month_idx, site_url, owner):
+def build_local_alerts(local_loaded, doc, units, main_last):
+    """Alerts for the target towns and neighborhoods, plus their biggest 1- and 5-year movers."""
+    alerts = []
+    for area in doc["areas"]:
+        mine = []
+        for key in LOCAL_KEYS:
+            ds = local_loaded.get((area["group"], key))
+            row = ds["rows"].get(area["id"]) if ds else None
+            if not row:
+                continue
+            for a in metric_alerts(key, row["values"], ds["last"], units[key]):
+                if ds["last"] != main_last:
+                    a["text"] = a["text"].replace(ALERT_METRICS[key][0],
+                                                  "{} ({})".format(ALERT_METRICS[key][0], month_label(ds["last"])), 1)
+                a.update({"id": area["id"], "name": area["label"], "metric": key, "area": "local"})
+                mine.append(a)
+        best = {}
+        for a in sorted(mine, key=lambda a: -a["score"]):
+            if a["score"] >= MIN_SCORE:
+                best.setdefault(a["metric"], a)
+        alerts.extend(sorted(best.values(), key=lambda a: -a["score"])[:ALERTS_PER_AREA])
+
+    # Strongest and weakest home values among the target areas, over 1 and 5 years.
+    n = len(doc["areas"])
+    for span, field, label in ((1, "ch1", "1-year"), (5, "ch5", "5-year")):
+        ranked = sorted((a for a in doc["areas"] if (a.get("zhvi") or {}).get(field) is not None),
+                        key=lambda a: a["zhvi"][field])
+        if len(ranked) < 2:
+            continue
+        for a, word in ((ranked[-1], "Strongest"), (ranked[0], "Weakest")):
+            change = a["zhvi"][field]
+            alerts.append({
+                "id": a["id"], "name": a["label"], "metric": "zhvi", "kind": "mover", "area": "local",
+                "dir": "up" if change >= 0 else "down",
+                "text": "{} {} home value change among your {} target areas: {}, to {}".format(
+                    word, label, n, fmt_pct(change), fmt_value(units["zhvi"], a["zhvi"]["value"])),
+                "score": 2.2 if span == 1 else 2.1,
+            })
+    alerts.sort(key=lambda a: -round(a["score"], 3))
+    for a in alerts:
+        del a["score"]
+    return alerts
+
+
+def alert_line(a, site_url):
+    page = "#/towns/{}".format(a["id"]) if a.get("area") == "local" else "#/metro/{}".format(a["id"])
+    link = site_url + page if site_url else None
+    area = "[{}]({})".format(a["name"], link) if link else a["name"]
+    return "- {} **{}**: {}".format("▲" if a["dir"] == "up" else "▼", area, a["text"])
+
+
+def alerts_markdown(alerts, month_idx, site_url, owner, local_alerts=None, local_table=None):
     lines = ["New Zillow data for **{} {}** is on your site.".format(FULL_MONTHS[month_idx % 12], month_idx // 12), ""]
+    if local_alerts is not None or local_table:
+        lines += ["### Your target towns", ""]
+        if local_alerts:
+            lines += [alert_line(a, site_url) for a in local_alerts]
+        else:
+            lines.append("Nothing unusual this month for your target towns.")
+        if local_table:
+            lines += ["", "<details><summary>All target towns: 1-year and 5-year change</summary>", "",
+                      local_table, "</details>"]
+        lines += ["", "### Metro areas", ""]
     if alerts:
-        for a in alerts:
-            link = "{}#/metro/{}".format(site_url, a["id"]) if site_url else None
-            area = "[{}]({})".format(a["name"], link) if link else a["name"]
-            lines.append("- {} **{}**: {}".format("▲" if a["dir"] == "up" else "▼", area, a["text"]))
+        lines += [alert_line(a, site_url) for a in alerts]
     else:
         lines.append("Nothing unusual this month for the areas you follow.")
     if site_url:
         lines += ["", "Full site: {}".format(site_url)]
-    lines += ["", "_Change which areas you get alerts for under `alerts` in config.json. "
+    lines += ["", "_Change which areas you get alerts for under `alerts` and `local_areas` in config.json. "
                   "Close this issue whenever you like._"]
     if owner:
         lines += ["", "cc @" + owner]
     return "\n".join(lines) + "\n"
+
+
+def local_markdown_table(doc):
+    """A Markdown table of every target area, strongest 5-year home value change first."""
+    def pct(f, k):
+        return fmt_pct(f[k]) if f and f.get(k) is not None else "—"
+    rows = sorted(doc["areas"], key=lambda a: -((a.get("zhvi") or {}).get("ch5") or -1e9))
+    out = ["| Area | Home value | 1 yr | 5 yr | Rent | Rent 1 yr | Rent 5 yr |", "|---|---:|---:|---:|---:|---:|---:|"]
+    for a in rows + doc["benchmarks"]:
+        z, r = a.get("zhvi"), a.get("zori")
+        name = a["label"] if a.get("group") else "_{} (reference)_".format(a["name"])
+        out.append("| {} | {} | {} | {} | {} | {} | {} |".format(
+            name, fmt_value("usd", z["value"]) if z else "—", pct(z, "ch1"), pct(z, "ch5"),
+            fmt_value("usd_month", r["value"]) if r else "—", pct(r, "ch1"), pct(r, "ch5")))
+    return "\n".join(out)
 
 
 def set_action_output(**pairs):
@@ -733,6 +1024,34 @@ def main():
 
     metro_list.sort(key=lambda m: (m["rank"], m["name"]))
 
+    # Target towns and Boston neighborhoods. If Zillow's town files fail to download,
+    # keep last run's town data rather than failing the whole update.
+    local = None
+    try:
+        local = build_local(config, loaded)
+    except Exception as exc:
+        log("Town data download failed, keeping the existing town files ({})".format(exc))
+    local_ok = local is not None
+    if local_ok:
+        local_doc, local_series, local_loaded = local
+        for rid, s in local_series.items():
+            if write_if_changed(os.path.join(LOCAL_DIR, "{}.json".format(rid)), dumps(s)):
+                changed.append("local/{}.json".format(rid))
+        if os.path.isdir(LOCAL_DIR):
+            for fname in os.listdir(LOCAL_DIR):
+                if fname.endswith(".json") and fname[:-5] not in local_series:
+                    os.remove(os.path.join(LOCAL_DIR, fname))
+                    changed.append("removed local/" + fname)
+        if write_if_changed(os.path.join(DATA_DIR, "local.json"), dumps(local_doc, pretty=True)):
+            changed.append("local.json")
+        if write_if_changed(os.path.join(DATA_DIR, "towns.csv"), towns_csv(local_doc)):
+            changed.append("towns.csv")
+    elif not (config.get("local_areas") or {}).get("towns") and not (config.get("local_areas") or {}).get("neighborhoods"):
+        for path in (os.path.join(DATA_DIR, "local.json"), os.path.join(DATA_DIR, "towns.csv")):
+            if os.path.exists(path):
+                os.remove(path)
+                changed.append("removed " + os.path.basename(path))
+
     global USER_AGENT
     photos_enabled = (config.get("photos") or {}).get("enabled", True) and not args.no_photos
     photo_cache = read_json(PHOTOS_PATH) or {}
@@ -779,9 +1098,21 @@ def main():
     units = {ds["key"]: ds["unit"] for ds in DATASETS}
     alerts = build_alerts(loaded, watch, metro_list, units)
     alerts_doc = {"month": zhvi_last, "watching": len(watch), "mover_pool": MOVER_POOL, "alerts": alerts}
+    local_alerts = None
+    if local_ok:
+        local_alerts = build_local_alerts(local_loaded, local_doc, units, loaded["zhvi"]["last"])
+        alerts_doc["local_watching"] = len(local_doc["areas"])
+        alerts_doc["local_alerts"] = local_alerts
+    else:
+        old = read_json(os.path.join(DATA_DIR, "alerts.json")) or {}
+        if "local_alerts" in old and os.path.exists(os.path.join(DATA_DIR, "local.json")):
+            alerts_doc["local_watching"] = old.get("local_watching")
+            alerts_doc["local_alerts"] = old["local_alerts"]
     if write_if_changed(os.path.join(DATA_DIR, "alerts.json"), dumps(alerts_doc, pretty=True)):
         changed.append("alerts.json")
     log("{} alert(s) for {} area(s).".format(len(alerts), len(watch)))
+    if local_alerts is not None:
+        log("{} alert(s) for {} target town(s) and neighborhood(s).".format(len(local_alerts), len(local_doc["areas"])))
 
     if args.alerts_markdown:
         repo = os.environ.get("GITHUB_REPOSITORY", "")
@@ -791,7 +1122,9 @@ def main():
             name = repo.split("/", 1)[1]
             site_url = "https://{}.github.io/{}".format(owner.lower(), "" if name.lower() == owner.lower() + ".github.io" else name + "/")
         with open(args.alerts_markdown, "w", encoding="utf-8") as fh:
-            fh.write(alerts_markdown(alerts, loaded["zhvi"]["last"], site_url, owner))
+            fh.write(alerts_markdown(alerts, loaded["zhvi"]["last"], site_url, owner,
+                                     local_alerts=local_alerts,
+                                     local_table=local_markdown_table(local_doc) if local_ok else None))
         idx = loaded["zhvi"]["last"]
         set_action_output(
             new_month=str(bool(previous_month) and previous_month != zhvi_last).lower(),
@@ -810,6 +1143,7 @@ def main():
         "metro_count": sum(1 for m in metro_list if m["type"] == "metro"),
         "featured": featured,
         "photos_enabled": bool(photos_enabled),
+        "has_local": os.path.exists(os.path.join(DATA_DIR, "local.json")),
         "datasets": [
             {
                 "key": ds["key"],
